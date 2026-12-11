@@ -40,6 +40,23 @@ test('Demo correction is projected without mutating source data',()=>{
  assert.deepEqual(demo.impact,{failedChecksBefore:67,failedChecksAfter:66,affectedRecordsBefore:62,affectedRecordsAfter:61,passRateBefore:96.17,passRateAfter:96.23});
  assert.equal(JSON.stringify(data),before);
 });
+test('Demo correction updates every affected dashboard dataset consistently',()=>{
+ const corrected=api.demoCorrectedData(data);
+ assert.deepEqual({
+  failedChecks:corrected.summary.exceptions,affectedRecords:corrected.summary.failed_records,
+  passedRecords:corrected.summary.passed_records,passedChecks:corrected.summary.passed_checks,
+  passRate:corrected.summary.pass_rate,weightedScore:corrected.summary.weighted_quality_score
+ },{failedChecks:66,affectedRecords:61,passedRecords:189,passedChecks:1684,passRate:96.23,weightedScore:96.9});
+ const emailRule=corrected.summary.rule_catalog.find(r=>r.rule==='valid_email');
+ assert.deepEqual({failed:emailRule.failed,passed:emailRule.passed,passRate:emailRule.pass_rate},{failed:22,passed:228,passRate:91.2});
+ const validity=corrected.summary.dimension_results.find(d=>d.dimension==='Validity');
+ assert.deepEqual({failed:validity.failed,affected:validity.affected_records,passRate:validity.pass_rate},{failed:38,affected:36,passRate:96.2});
+ const emailColumn=corrected.summary.column_profiles.find(c=>c.column==='email');
+ assert.deepEqual({failed:emailColumn.failed_checks,affected:emailColumn.affected_records,passRate:emailColumn.pass_rate},{failed:22,affected:22,passRate:91.2});
+ assert.equal(corrected.exceptions.length,66);
+ assert.equal(corrected.exceptions.some(e=>Number(e.row_number)===12),false);
+ assert.deepEqual(api.recordOutcomes(corrected,12).rules.find(r=>r.rule==='valid_email').outcome,'Passed');
+});
 test('Demo refuses a misleading row with multiple failures',()=>{
  const unsafe={summary:data.summary,records:[{...data.records.find(r=>Number(r.row_number)===12),row_number:999}],exceptions:[
   {...data.exceptions.find(e=>Number(e.row_number)===12),row_number:999},
