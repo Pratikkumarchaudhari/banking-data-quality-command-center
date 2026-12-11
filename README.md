@@ -4,7 +4,7 @@ A repeatable control layer for institution records: seven rules, weighted qualit
 
 **[Dashboard details and interview guide](docs/DASHBOARD_GUIDE.md)** — platform, rule definitions, column coverage, failure counts, denominators, and record investigation.
 
-**[Open the interactive demo](https://pratikkumar-data-ai-portfolio.woollydog11.chatgpt.site/demos/banking-data-quality-command-center.html)** · [Portfolio](https://pratikkumar-data-ai-portfolio.woollydog11.chatgpt.site) · [LinkedIn](https://www.linkedin.com/in/pratikkumarchaudhari/)
+**[Open the interactive demo](https://pratikkumar-data-ai-portfolio.pratikkumar-chaudhar.chatgpt.site/demos/banking-data-quality-command-center.html)** · [Portfolio](https://pratikkumar-data-ai-portfolio.pratikkumar-chaudhar.chatgpt.site) · [LinkedIn](https://www.linkedin.com/in/pratikkumarchaudhari/)\n\n### 60-second interview demo\n\nOpen the interactive demo and select **Apply Sample Correction**. Source row 12 changes from an invalid email and failed DQ002 check to a valid example email and a passed check. The card also shows the projected snapshot change. This is a browser-only what-if: it does not edit `data/institutions.csv`, the saved outputs, or GitHub. Select **Reset Demo** or refresh the page to restore the starting display.
 
 ## Business question
 
