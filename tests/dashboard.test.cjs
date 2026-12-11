@@ -31,3 +31,20 @@ test('CSV preserves quoting and neutralizes spreadsheet formulas',()=>{
  assert.ok(csv.includes('"a,""b"""'));
  assert.equal(api.exportCSV([]).split('\r\n').length,1);
 });
+test('Demo correction is projected without mutating source data',()=>{
+ const before=JSON.stringify(data);
+ const demo=api.demoScenario(data);
+ assert.equal(demo.rowNumber,12);
+ assert.deepEqual(demo.before,{email:'invalid-email',status:'Failed',failures:1,score:89.47});
+ assert.deepEqual(demo.after,{email:'contact12@example.org',status:'Passed',failures:0,score:100});
+ assert.deepEqual(demo.impact,{failedChecksBefore:67,failedChecksAfter:66,affectedRecordsBefore:62,affectedRecordsAfter:61,passRateBefore:96.17,passRateAfter:96.23});
+ assert.equal(JSON.stringify(data),before);
+});
+test('Demo refuses a misleading row with multiple failures',()=>{
+ const unsafe={summary:data.summary,records:[{...data.records.find(r=>Number(r.row_number)===12),row_number:999}],exceptions:[
+  {...data.exceptions.find(e=>Number(e.row_number)===12),row_number:999},
+  {...data.exceptions.find(e=>Number(e.row_number)!==12),row_number:999}
+ ]};
+ assert.equal(api.demoScenario(unsafe,999),null);
+});
+
