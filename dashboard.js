@@ -26,7 +26,28 @@
     const fields=['row_number','institution_id','bureau','rule_id','rule','column','dimension','observed_value','expected','severity','action'];
     return [fields.map(csvCell).join(','),...rows.map(r=>fields.map(k=>csvCell(r[k])).join(','))].join('\r\n');
   }
-  const api={filterExceptions,recordOutcomes,exportCSV};
+  function demoScenario(data,rowNumber=12,correctedEmail='contact12@example.org'){
+    const record=data.records.find(r=>Number(r.row_number)===Number(rowNumber));
+    if(!record)return null;
+    const failures=data.exceptions.filter(e=>Number(e.row_number)===Number(rowNumber));
+    const emailFailure=failures.find(e=>e.rule==='valid_email');
+    // Keep the interview story truthful: this sample is safe only when email is the row's sole failure.
+    if(!emailFailure||failures.length!==1)return null;
+    const summary=data.summary;
+    const passedChecks=Number(summary.passed_checks)+1;
+    const ruleChecks=Number(summary.rule_checks);
+    return {
+      rowNumber:Number(record.row_number),institutionId:record.institution_id,
+      before:{email:record.email,status:'Failed',failures:Number(record.failures),score:Number(record.quality_score)},
+      after:{email:correctedEmail,status:'Passed',failures:0,score:100},
+      impact:{
+        failedChecksBefore:Number(summary.exceptions),failedChecksAfter:Number(summary.exceptions)-1,
+        affectedRecordsBefore:Number(summary.failed_records),affectedRecordsAfter:Number(summary.failed_records)-1,
+        passRateBefore:Number(summary.pass_rate),passRateAfter:Number((100*passedChecks/ruleChecks).toFixed(2))
+      }
+    };
+  }
+  const api={filterExceptions,recordOutcomes,exportCSV,demoScenario};
   if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
   root.DQDashboard=api;
   const data=JSON.parse(document.getElementById('dq-data').textContent),s=data.summary;
@@ -49,6 +70,25 @@
   byId('reconciliation').textContent=`${fmt(s.rule_checks)} checks = ${fmt(s.passed_checks)} passed + ${fmt(s.exceptions)} failed. ${fmt(s.records)} records = ${fmt(s.passed_records)} with no failures + ${fmt(s.failed_records)} with one or more failures. A failed check is not the same as a failed record.`;
   byId('runtime').textContent='Python '+s.platform.python+' · Pandas '+s.platform.pandas+' · Policy '+s.platform.policy_version;
   byId('provenance').textContent='Source: '+(s.source_name||'deterministic synthetic sample')+' · Normalized dataset SHA-256: '+s.platform.dataset_fingerprint.slice(0,16)+'… · Input fields are normalized to strings; schema presence is checked before evaluation.';
+  const demo=demoScenario(data);
+  function renderDemo(applied){
+    if(!demo){byId('demo-panel').hidden=true;return;}
+    const state=applied?demo.after:demo.before;
+    byId('demo-record').textContent='Source row '+demo.rowNumber+' · '+demo.institutionId;
+    byId('demo-email').textContent=state.email;
+    byId('demo-status').replaceChildren(badge(state.status));
+    byId('demo-failures').textContent=state.failures;
+    byId('demo-score').textContent=state.score+' / 100';
+    byId('demo-panel').classList.toggle('demo-applied',applied);
+    byId('apply-demo').disabled=applied;
+    byId('reset-demo').disabled=!applied;
+    byId('demo-impact').textContent=applied
+      ?`Projected snapshot: failed checks ${demo.impact.failedChecksBefore} → ${demo.impact.failedChecksAfter}; affected records ${demo.impact.affectedRecordsBefore} → ${demo.impact.affectedRecordsAfter}; check pass rate ${demo.impact.passRateBefore}% → ${demo.impact.passRateAfter}%.`
+      :'Ready: correct the malformed email and see the projected result of rerunning the same quality rule.';
+  }
+  byId('apply-demo').addEventListener('click',()=>renderDemo(true));
+  byId('reset-demo').addEventListener('click',()=>renderDemo(false));
+  renderDemo(false);
   s.dimension_results.forEach(d=>{const card=el('div','dimension');card.append(el('h3','',d.dimension),el('strong','',fmt(d.failed)),el('p','','failed of '+fmt(d.checked)+' checks · '+d.pass_rate+'% pass'));const track=el('div','track'),fill=el('div','fill');fill.style.width=d.pass_rate+'%';track.append(fill);card.append(track,el('p','',d.affected_records+' affected records · '+d.rules+' rule'+(d.rules===1?'':'s')));byId('dimension-grid').append(card);});
   s.rule_catalog.forEach(r=>{
     const tr=el('tr');const name=cell(tr,r.rule_id+' · '+r.title);
@@ -88,3 +128,4 @@
   byId('export').addEventListener('click',()=>{const csv=exportCSV(filterExceptions(data,filters()));const url=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));const link=el('a');link.href=url;link.download='banking-quality-filtered-exceptions.csv';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),0);});
   renderQueue();
 })(typeof globalThis!=='undefined'?globalThis:this);
+
